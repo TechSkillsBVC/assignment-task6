@@ -6,7 +6,9 @@
         "ios": "expo start --ios",
         "web": "expo start --web",
         "eject": "expo eject"
+
     },
+
     "dependencies": {
         "@expo-google-fonts/nunito": "^0.2.2",
         "@expo/react-native-action-sheet": "^4.0.1",
