@@ -1,0 +1,71 @@
+name: Release Build
+
+# Run this pipeline whenever a new release is created
+on:
+  release:
+    types: [created]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest  # environment for test stage
+
+    steps:
+      # Fetch repository contents
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Prepare Node.js so we can use npm commands
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      # Restore project dependencies
+      - name: Install packages
+        run: npm install
+
+      # Placeholder unit test execution for this assignment
+      - name: Execute unit tests
+        run: |
+          echo "simulating unit tests for CI demo"
+          exit 0
+
+  build:
+    # This job only executes if the tests job completed successfully
+    needs: tests
+    runs-on: ubuntu-latest  # environment for build stage
+
+    steps:
+      # Get the source again for the build stage
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Same Node.js setup as in the test stage
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      # Install dependencies before building artifacts
+      - name: Install packages
+        run: npm install
+
+      # Produce dummy Android and iOS binaries to hand off to deployment
+      - name: Create sample Android and iOS binaries
+        run: |
+          echo "creating Android binary placeholder"
+          mkdir -p ci-build/android
+          echo "dummy android apk" > ci-build/android/app-release.apk
+
+          echo "creating iOS binary placeholder"
+          mkdir -p ci-build/ios
+          echo "dummy ios ipa" > ci-build/ios/app-release.ipa
+
+      # Publish the binaries as downloadable artifacts from the workflow run
+      - name: Upload build outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: volunteam-binaries
+          path: ci-build/
