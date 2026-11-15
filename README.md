@@ -14,6 +14,7 @@ This repository is an early version of the app. It runs on Android and iOS phone
 - [Test accounts](#test-accounts)
 - [Running the tests](#running-the-tests)
 - [Image uploads (optional)](#image-uploads-optional)
+- [Releases: installing the app without Expo Go](#releases-installing-the-app-without-expo-go)
 - [Project structure](#project-structure)
 - [Troubleshooting](#troubleshooting)
 - [Known issues](#known-issues)
@@ -124,9 +125,55 @@ To set it up:
 
 Never commit your API key to the repository.
 
+## Releases: installing the app without Expo Go
+
+Every release on GitHub comes with an Android install file (an **APK**) that runs without Expo Go.
+
+### Installing a release on an Android phone
+
+1. On the phone, open the repository's **Releases** page and pick the newest release.
+2. Under **Assets**, tap `volunteam-<version>.apk` to download it.
+3. Open the download. If Android asks, allow your browser to **install unknown apps**. The app isn't from the Play Store, so Android asks this once.
+4. Start the practice server on your computer (see [Running the app](#running-the-app)). The address must match the one the release was built with, which is listed in the release notes.
+
+### How a release is built
+
+The workflow in `.github/workflows/release.yml` runs by itself on GitHub's servers whenever a release is **published**:
+
+1. It installs the libraries, checks the TypeScript and runs the unit tests. If any of these fail, no APK is made.
+2. It sets the app version from the release tag (tag `v1.0.0` makes version `1.0.0`).
+3. It generates the Android project (`npx expo prebuild`) and builds the APK with Gradle.
+4. It attaches the APK and a SHA-256 checksum file to the release, and also saves them as a download on the workflow run.
+
+You can follow it under the **Actions** tab. A build takes about 15 to 25 minutes.
+
+### Publishing a new release
+
+1. Make sure `main` has the changes you want to ship.
+2. On GitHub, go to **Releases > Draft a new release**.
+3. Create a new tag such as `v1.1.0` (target: `main`) and give the release a title.
+4. In the description, list the **new features** and **bug fixes**. Click **Generate release notes** to add the merged pull requests.
+5. Click **Publish release**. The APK appears under **Assets** when the workflow finishes.
+
+To test the build without making a release, open **Actions > Release Android build > Run workflow**. The APK is then saved on the workflow run only.
+
+### Release settings
+
+A release build has no Expo dev server, so it can't find json-server by itself. Set these under **Settings > Secrets and variables > Actions** before publishing:
+
+| Name | Type | What it's for |
+|---|---|---|
+| `API_URL` | Variable | Address of the json-server the app talks to, for example `http://192.168.1.20:3333` (your computer's IP on the Wi-Fi). Without it, login can't reach a server. |
+| `GOOGLE_MAPS_API_KEY` | Secret | Google Maps key for Android. Without it, the map is blank but the app still works. |
+| `IMGBB_API_KEY` | Secret | ImgBB key for image uploads (optional). |
+
+Secrets are hidden from everyone, including in the build logs. The `API_URL` variable is not secret, because it's only a local network address.
+
 ## Project structure
 
 ```
+.github/workflows/
+  release.yml            Builds the Android APK when a GitHub release is published
 App.tsx                  Starting point: loads fonts, then shows the screens
 app.config.ts            App name, icons, splash screen, permissions, settings
 db.json                  Practice data (users and events) for json-server
@@ -160,10 +207,12 @@ Every function and component in `src/` has a comment above it. The comment says 
 | Login spins and then shows **"Something went wrong."** | The phone can't reach the practice server. Check that Terminal 1 is running, that `--host 0.0.0.0` is in the command, and that the phone and computer are on the same Wi-Fi. Some public or school networks block this. If so, use a phone hotspot. |
 | Expo asks you to **log in** | Run `npx expo start --offline` instead. |
 | Windows asks whether Node.js may use the network | Allow it on **Private networks**, or the phone can't connect. |
+| Release build: login shows **"Something went wrong."** | The APK was built without `API_URL`, or with a different address. Check the release notes for the address, start json-server on a computer with that IP, or set `API_URL` and publish a new release. |
+| Release workflow fails | Open the failed run under **Actions** and expand the red step. "Run unit tests" means a test broke. "Build the release APK" shows a Gradle error; search for the first line that says `FAILURE` or `error:`. |
 | `npm install` fails | Make sure Node.js is 20.19.4 or newer (`node --version`; 22 is recommended). Then delete the `node_modules` folder and try again. |
 
 ## Known issues
 
-- **The map may be blank in Expo Go on Android.** The map uses Google Maps, which needs a Google Maps API key in a real build. The markers and buttons still work.
+- **The map may be blank on Android.** The map uses Google Maps, which needs a Google Maps API key. Expo Go's key doesn't always work, and release builds need `GOOGLE_MAPS_API_KEY`. The markers and buttons still work.
 - **Events on the map are sample data.** They are copied into `src/pages/EventsMap.tsx` instead of loaded from the server. The footer always says "X event(s) found".
 - **The "+" button and the event markers don't do anything yet.** Creating events and showing event details come next.

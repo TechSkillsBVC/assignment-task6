@@ -1,0 +1,110 @@
+# Builds the Android app and attaches the APK to the GitHub release.
+#
+# Runs when a release is published (Releases > Draft a new release > Publish).
+# It can also be started by hand from the Actions tab ("Run workflow") to test
+# the build without making a release; the APK is then only saved as a workflow
+# artifact.
+#
+# Optional settings (Settings > Secrets and variables > Actions):
+#   Variable API_URL              address of the json-server the app should use,
+#                                 e.g. http://192.168.1.20:3333
+#   Secret   GOOGLE_MAPS_API_KEY  Google Maps key for Android (map is blank without it)
+#   Secret   IMGBB_API_KEY        ImgBB key for image uploads
+name: Release Android build
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write # needed to upload the APK to the release
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-android:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CI: true
+      API_URL: ${{ vars.API_URL }}
+      GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+      IMGBB_API_KEY: ${{ secrets.IMGBB_API_KEY }}
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle (with caching)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check
+        run: npx tsc --noEmit
+
+      - name: Run unit tests
+        run: npm test -- --ci
+
+      # Version name comes from the release tag (v1.2.0 -> 1.2.0); the Android
+      # version code must go up with every build, so the run number is used.
+      - name: Work out the app version
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            VERSION="${{ github.event.release.tag_name }}"
+            VERSION="${VERSION#v}"
+          else
+            VERSION="0.0.0-dev.${{ github.run_number }}"
+          fi
+          echo "APP_VERSION=${VERSION}" >> "$GITHUB_ENV"
+          echo "ANDROID_VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
+          echo "APK_NAME=volunteam-${VERSION}.apk" >> "$GITHUB_ENV"
+          echo "Building version ${VERSION} (code ${{ github.run_number }})"
+
+      - name: Generate the native Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build the release APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Name the APK and make a checksum
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/${APK_NAME}"
+          cd dist && sha256sum "${APK_NAME}" > "${APK_NAME}.sha256"
+          ls -lh
+
+      - name: Save the APK as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APK_NAME }}
+          path: dist/
+          if-no-files-found: error
+
+      - name: Attach the APK to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ github.event.release.tag_name }}" \
+            "dist/${APK_NAME}" "dist/${APK_NAME}.sha256" \
+            --clobber --repo "${{ github.repository }}"
+          echo "APK attached to ${{ github.event.release.html_url }}"
