@@ -12,6 +12,7 @@ This repository is an early version of the app. It runs on Android and iOS phone
 - [Setting up your computer](#setting-up-your-computer)
 - [Running the app](#running-the-app)
 - [Test accounts](#test-accounts)
+- [Running the tests](#running-the-tests)
 - [Image uploads (optional)](#image-uploads-optional)
 - [Project structure](#project-structure)
 - [Troubleshooting](#troubleshooting)
@@ -34,7 +35,7 @@ This repository is an early version of the app. It runs on Android and iOS phone
 
 | Screen | What you can do |
 |---|---|
-| **Login** | Enter your email and password and tap **Log in**. If the email doesn't look like an email address, or the password is shorter than 6 characters, a message appears next to the field. If you logged in less than an hour ago, the app skips this screen. |
+| **Login** | Enter your email and password and tap **Log in** (it stays greyed out until both are filled in). If the email doesn't look like an email address, or the password is shorter than 6 characters, a message appears next to the field. If you logged in less than an hour ago, the app skips this screen. |
 | **Events map** | See volunteer events as markers on a map. Tap the **log-out** button (top right) to log out. |
 
 ## How it works
@@ -53,8 +54,8 @@ You only need to do this once.
 1. Install **Node.js 22** (the LTS version; 20.19.4 or newer also works) from <https://nodejs.org>. This also installs `npm`, which downloads the project's libraries.
 2. Install **Git** from <https://git-scm.com> and download (clone) this project:
    ```
-   git clone https://github.com/bootwhistle/assignment-task5.git
-   cd assignment-task5
+   git clone https://github.com/bootwhistle/assignment-task6.git
+   cd assignment-task6
    ```
 3. Install the project's libraries:
    ```
@@ -92,8 +93,18 @@ Every account in `db.json` uses the password **`123456`**. For example:
 |---|---|
 | `ulla.ulriksen@example.com` | `123456` |
 | `yasemin.akyuz@example.com` | `123456` |
+| `luigi@carluccio.it` | `123456` |
+| `john@silva.com.br` | `123456` |
 
-`luigi@carluccio.it` and `john@silva.com.br` are also in `db.json`, but they can't log in yet. See [Known issues](#known-issues).
+## Running the tests
+
+The project has automated tests (built with Jest) for the email check and the login screen:
+
+```
+npm test
+```
+
+All tests should pass. Manual test steps for the login screen are in `docs/TEST_SCRIPT.md`.
 
 ## Image uploads (optional)
 
@@ -153,7 +164,6 @@ Every function and component in `src/` has a comment above it. The comment says 
 
 ## Known issues
 
-- **Some valid email addresses are rejected.** The email check in `src/utils/index.ts` (`validateEmail`) only accepts addresses ending in a 3-letter domain like `.com`. Addresses ending in `.ca`, `.it`, `.info` or `.com.br` show "invalid email". So `luigi@carluccio.it` and `john@silva.com.br` can't log in.
 - **The map may be blank in Expo Go on Android.** The map uses Google Maps, which needs a Google Maps API key in a real build. The markers and buttons still work.
 - **Events on the map are sample data.** They are copied into `src/pages/EventsMap.tsx` instead of loaded from the server. The footer always says "X event(s) found".
 - **The "+" button and the event markers don't do anything yet.** Creating events and showing event details come next.
