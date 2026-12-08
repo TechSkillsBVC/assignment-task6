@@ -41,14 +41,17 @@ jobs:
           run: npm install
         - name: install android
           uses: android-actions/setup-android@v4
-        - name: install gradle
-          uses: gradle/actions/setup-gradle@v4
-        - name: Build binary actual
-          run:  chmod +x ./gradlew
-        - name: build binary 2
-          run: ./gradlew assembleDebug
-        - name: buildbinary
+        - name: npxrun
+          run: npx expo prebuild --platform android
+        - name: gradleset
+          uses: actions/setup-gradle@v4
+        - name: Buildbin android
+          run: |
+            cd android
+            chmod +x gradlew
+            ./gradlew assembleRelease
+        - name: uploadbin
           uses: actions/upload-artifact@v4
           with:
             name: binaries
-            path: dist/
+            path: /dist
