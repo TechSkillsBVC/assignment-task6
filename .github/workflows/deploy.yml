@@ -43,6 +43,10 @@ jobs:
           uses: android-actions/setup-android@v4
         - name: install gradle
           uses: gradle/actions/setup-gradle@v4
+        - name: Build binary actual
+          run:  chmod +x ./gradlew
+        - name: build binary 2
+          run: ./gradlew assembleDebug
         - name: buildbinary
           uses: actions/upload-artifact@v4
           with:
