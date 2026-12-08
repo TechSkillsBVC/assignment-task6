@@ -20,7 +20,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         supportsTablet: true,
         bundleIdentifier:'com.ceinsmic.volunteam'
     },
-    android:{packages:'com.ceinsmic.volunteam'},
+    android:{package:'com.ceinsmic.volunteam'},
     web: {
         favicon: './assets/favicon.png',
     },
