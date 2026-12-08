@@ -1,0 +1,50 @@
+name: deployment
+on: [push]
+
+jobs:
+  ondeploy:
+    runs-on: ubuntu-latest
+    permissions: write-all
+
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+      - run: echo "THIS IS RUNNING"
+      - name: get node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: install depend
+        run: npm install
+      - name: unittest
+        run: npm test
+
+
+
+  build:
+    name: buildflow
+    needs: ondeploy
+    runs-on: ubuntu-latest
+    steps:
+        - name: checkout repo
+          uses: actions/checkout@v4
+        - name: getjava
+          uses: actions/setup-java@v4
+          with:
+            distribution: temurin
+            java-version: 22
+        - name: get node
+          uses: actions/setup-node@v4
+          with:
+            node-version: 22
+        - name: install depen
+          run: npm install
+        - name: install android
+          uses: android-actions/setup-android@v4
+        - name: install gradle
+          uses: gradle/actions/setup-gradle@v4
+        - name: buildbinary
+          uses: actions/upload-artifact@v4
+          with:
+            name: binaries
+            path: dist/
