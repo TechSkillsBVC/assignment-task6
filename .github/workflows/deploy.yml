@@ -38,7 +38,7 @@ jobs:
           with:
             node-version: 20
         - name: install depen
-          run: npm install
+          run: yarn --frozen-lockfile
         - name: install android
           uses: android-actions/setup-android@v4
         - name: npxrun
