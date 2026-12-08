@@ -42,7 +42,7 @@ jobs:
         - name: install android
           uses: android-actions/setup-android@v4
         - name: npxrun
-          run: npx expo prebuild --platform android --clean
+          run: npx expo prebuild --platform android --clean --npm
         - name: checkconfig
           run: npx react-native config --verbose
         - name: gradleset
