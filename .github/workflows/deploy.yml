@@ -41,14 +41,17 @@ jobs:
           run: yarn --frozen-lockfile
         - name: install android
           uses: android-actions/setup-android@v4
-        - name: Fix Boost download URL
-          run: |
-            find node_modules -name "build.gradle" -exec sed -i 's|https://boostorg.jfrog.io/artifactory/main/release/|https://archives.boost.io/release/|g' {} +
         - name: npxrun
           run: npx expo prebuild --platform android --clean
-        - name: Increase Gradle JVM memory and stack size
+        - name: Patch Boost URL and Gradle JVM settings
           run: |
-            echo "org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Xss4m -Dfile.encoding=UTF-8" >> android/gradle.properties
+            rm -rf node_modules/expo-modules-core/android/build/downloads
+            find node_modules -name "build.gradle" -exec sed -i 's|https://boostorg.jfrog.io/artifactory/main/release/|https://archives.boost.io/release/|g' {} +
+            sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Xss4m -Dfile.encoding=UTF-8/' android/gradle.properties
+        - name: gradleset
+          uses: gradle/actions/setup-gradle@v4
+          with:
+            cache-disabled: true
         - name: checkconfig
           run: npx react-native config --verbose
         - name: gradleset
