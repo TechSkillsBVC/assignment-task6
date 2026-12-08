@@ -36,17 +36,20 @@ jobs:
         - name: get node
           uses: actions/setup-node@v4
           with:
-            node-version: 22
+            node-version: 20
         - name: install depen
           run: npm install
         - name: install android
           uses: android-actions/setup-android@v4
         - name: npxrun
-          run: npx expo prebuild --platform android --no-install
+          run: npx expo prebuild --platform android --no-install --clean
+        - name: checkconfig
+          run: npx react-native config --verbose
         - name: gradleset
           uses: gradle/actions/setup-gradle@v4
         - name: Buildbin android
           run: |
+            cd android
             chmod +x gradlew
             ./gradlew assembleRelease
         - name: uploadbin
