@@ -18,7 +18,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     assetBundlePatterns: ['**/*'],
     ios: {
         supportsTablet: true,
+        bundleIdentifier:'com.ceinsmic.volunteam'
     },
+    android:{package:'com.ceinsmic.volunteam'},
     web: {
         favicon: './assets/favicon.png',
     },
